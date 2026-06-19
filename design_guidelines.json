@@ -1,0 +1,152 @@
+{
+  "app_name": "\"Boring\" Document Simplifier",
+  "personality": "7 Dark-First Utility with 5 Brutalist Structural elements",
+  "personality_one_liner": "A utilitarian, distraction-free dark command center that makes digesting dense legal documents fast, secure, and highly legible.",
+  "color": {
+    "surface": "#0F172A",
+    "onSurface": "#F8FAFC",
+    "surfaceSecondary": "#1E293B",
+    "onSurfaceSecondary": "#F8FAFC",
+    "surfaceTertiary": "#334155",
+    "onSurfaceTertiary": "#E2E8F0",
+    "surfaceInverse": "#F8FAFC",
+    "onSurfaceInverse": "#0F172A",
+    "brand": "#10B981",
+    "brandPrimary": "#10B981",
+    "onBrandPrimary": "#0F172A",
+    "brandSecondary": "#F59E0B",
+    "onBrandSecondary": "#0F172A",
+    "brandTertiary": "#1E293B",
+    "onBrandTertiary": "#F8FAFC",
+    "success": "#10B981",
+    "onSuccess": "#0F172A",
+    "warning": "#F59E0B",
+    "onWarning": "#0F172A",
+    "error": "#EF4444",
+    "onError": "#FFFFFF",
+    "info": "#334155",
+    "onInfo": "#F8FAFC",
+    "border": "#334155",
+    "borderStrong": "#475569",
+    "divider": "#1E293B"
+  },
+  "typography": {
+    "displayFontFamily": "Space Grotesk",
+    "textFontFamily": "Satoshi",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous vertical breathing room for reading, tight grouping for metadata. Use consistent padding for list rows.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": "true",
+    "do's": [
+      "Use blur on bottom tab bar over scrollable lists",
+      "Use frosted glass on the bottom sheet handle/header in the Split Viewer"
+    ],
+    "dont's": [
+      "Do not use blur on standard document cards",
+      "No blur behind dense text reading areas"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Dashboard",
+      "purpose": "Command center for uploading, scanning, and tracking the status of recent documents.",
+      "states": {
+        "loading": "Centered spinner with 'Encrypting & Analyzing...'",
+        "empty": "Illustration of a scanner with text 'No documents yet. Scan a contract to simplify it.' and a prominent 'Scan Document' CTA.",
+        "error": "Error message with 'Retry Connection' button."
+      },
+      "layout": "Use a top hero section featuring two large action cards: 'Upload PDF' and 'Camera Scan'. Below, display a 'Recent Documents' list. List items must use `surfaceSecondary` (#1E293B) and feature strict status badges (Processing in Amber, Ready in Emerald). Status badges should be small pills."
+    },
+    {
+      "name": "SplitViewer",
+      "purpose": "Side-by-side verification of original dense text against the simplified AI summary.",
+      "states": {
+        "loading": "Skeleton text loaders representing lines of a document.",
+        "empty": "No document selected state.",
+        "error": "Failed to parse document. 'Upload a clearer PDF'."
+      },
+      "layout": "Implement a vertical split for mobile. Top half (flex: 1) displays the Original Document text (use `surfaceInverse` #F8FAFC to simulate white paper with dark text for contrast, OR keep it dark depending on readability preference). Bottom half (flex: 1.2) is a persistent Bottom Sheet or stacked tab view for the 'Plain English Summary'. The summary area features tabs: 'Summary', 'Takeaways', 'Commitments'. Use Expandable accordions for Key Takeaways."
+    },
+    {
+      "name": "RedFlags",
+      "purpose": "A feed of potential risks and hidden clauses extracted from the document.",
+      "states": {
+        "loading": "Pulsing risk cards.",
+        "empty": "Success illustration. 'No red flags found. This document looks standard.'",
+        "error": "Unable to run risk analysis."
+      },
+      "layout": "A scrollable list of Cards. Each card represents a clause. Use Left-border colored indicators or tinted icon backgrounds for severity: Amber (#F59E0B) for High Risk, Emerald (#10B981) for Standard Clause. Each card has a collapsed state showing the clause title, and expands on tap to reveal a 'Why this matters' explanation."
+    },
+    {
+      "name": "ChatAssistant",
+      "purpose": "Conversational interface to ask specific questions about the document (e.g., 'Can I cancel early?').",
+      "states": {
+        "loading": "AI typing indicator.",
+        "empty": "Welcome message with 3-4 quick-question chips.",
+        "error": "Message failed to send."
+      },
+      "layout": "Standard chat UI. Header shows 'Document Assistant'. Above the text input field, place a horizontally scrolling row of 'Quick Action Chips' (e.g., 'Are there hidden fees?'). User messages bubble right, AI messages bubble left."
+    }
+  ],
+  "images": {
+    "empty_hero": {
+      "url": "https://images.unsplash.com/photo-1636797581198-1bb1f2d961b3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA0MTJ8MHwxfHNlYXJjaHwzfHxsZWdhbCUyMGRvY3VtZW50JTIwYWJzdHJhY3R8ZW58MHx8fHwxNzgxODU4MDg0fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Abstract macro shot of a dense legal document"
+    },
+    "onboarding_scan": {
+      "url": "https://images.unsplash.com/photo-1521791055366-0d553872125f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA0MTJ8MHwxfHNlYXJjaHwxfHxsZWdhbCUyMGRvY3VtZW50JTIwYWJzdHJhY3R8ZW58MHx8fHwxNzgxODU4MDg0fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Person reviewing and signing a document"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly apply the user-requested hex codes: primary headers and UI cards in Deep Slate Blue (#1E293B), warnings in Amber (#F59E0B), and safe elements in Emerald (#10B981).",
+    "The user requested 'Soft Grey (#F8FAFC) for container backgrounds'. Because this is a 'modern dark theme interface' (#0F172A root), using white for all cards will break the dark mode aesthetic. INSTEAD, use #1E293B for standard cards (Dashboard, Red Flags), and apply the #F8FAFC Soft Grey specifically to the 'Original Document' container in the Split Viewer to mimic real paper, OR use it as the primary text color (onSurface).",
+    "For the Split Viewer, use a vertical layout (Top/Bottom) to maximize readability on mobile screens. The top area holds the original text, and the bottom area holds the tabs (Summary, Takeaways, Deadlines).",
+    "Implement the Chat Assistant quick-action chips above the text input as a horizontally scrolling ScrollView (`showsHorizontalScrollIndicator={false}`).",
+    "Use Phosphor icons with consistent weights. Ensure the 'Red Flags' cards use prominent icons for severity."
+  ],
+  "haptics": {
+    "primary_button_press": "impactLight",
+    "tab_switch": "selection",
+    "accordion_toggle": "selection",
+    "risk_card_expand": "impactLight",
+    "chat_chip_press": "impactMedium"
+  }
+}
