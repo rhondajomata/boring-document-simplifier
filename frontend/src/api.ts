@@ -10,6 +10,7 @@ export interface DocumentMeta {
   created_at: string;
   char_count: number;
   source: "upload" | "scan" | "paste";
+  tags: string[];
   error?: string | null;
 }
 
@@ -72,8 +73,23 @@ async function jsonOrThrow(res: Response) {
 }
 
 export const api = {
-  listDocuments: (): Promise<DocumentMeta[]> =>
-    fetch(`${BASE}/documents`).then(jsonOrThrow),
+  listDocuments: (q?: string, tag?: string): Promise<DocumentMeta[]> => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (tag) params.set("tag", tag);
+    const qs = params.toString();
+    return fetch(`${BASE}/documents${qs ? `?${qs}` : ""}`).then(jsonOrThrow);
+  },
+
+  listTags: (): Promise<{ tags: string[] }> =>
+    fetch(`${BASE}/tags`).then(jsonOrThrow),
+
+  updateTags: (id: string, tags: string[]): Promise<DocumentMeta> =>
+    fetch(`${BASE}/documents/${id}/tags`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tags }),
+    }).then(jsonOrThrow),
 
   getDocument: (id: string): Promise<DocumentFull> =>
     fetch(`${BASE}/documents/${id}`).then(jsonOrThrow),

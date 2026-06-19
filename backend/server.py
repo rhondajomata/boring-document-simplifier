@@ -62,6 +62,7 @@ class DocumentAnalysis(BaseModel):
     summary_sections: List[SummarySection]
     red_flags: List[RedFlag]
     critical_dates: List[CriticalDate]
+    tags: List[str] = Field(default_factory=list)
 
 class DocumentMeta(BaseModel):
     id: str
@@ -70,6 +71,7 @@ class DocumentMeta(BaseModel):
     created_at: str
     char_count: int
     source: Literal["upload", "scan", "paste"] = "upload"
+    tags: List[str] = Field(default_factory=list)
     error: Optional[str] = None
 
 class DocumentFull(DocumentMeta):
@@ -118,6 +120,7 @@ def doc_to_meta(d: dict) -> DocumentMeta:
         created_at=d["created_at"],
         char_count=d.get("char_count", 0),
         source=d.get("source", "upload"),
+        tags=d.get("tags", []) or [],
         error=d.get("error"),
     )
 
@@ -164,7 +167,8 @@ You will receive a contract or policy. Return ONLY a single valid JSON object (n
       "relative_days": 30,
       "detail": "What happens on this date in plain English."
     }
-  ]
+  ],
+  "tags": ["lease", "real-estate"]
 }
 
 Rules:
@@ -174,6 +178,7 @@ Rules:
 - If no critical dates, return an empty array.
 - relative_days: estimate days from today if the date is implicit (e.g. "30 days after signing" -> 30). Use null when unknown.
 - Always include all three summary_sections (use empty bullets array if a section has nothing).
+- tags: 1-3 short lowercase kebab-case labels describing the document type and domain (e.g. "lease", "gym-membership", "employment", "insurance", "nda", "loan", "subscription"). Use existing common tags when possible.
 - Output MUST be valid JSON only. No text before or after.
 """
 
@@ -220,10 +225,35 @@ async def root():
 
 
 @api.get("/documents", response_model=List[DocumentMeta])
-async def list_documents():
-    cursor = db.documents.find({}, {"_id": 0, "original_text": 0, "analysis": 0}).sort("created_at", -1)
+async def list_documents(q: Optional[str] = None, tag: Optional[str] = None):
+    query: dict = {}
+    if tag:
+        query["tags"] = tag
+    if q:
+        query["name"] = {"$regex": re.escape(q), "$options": "i"}
+    cursor = db.documents.find(query, {"_id": 0, "original_text": 0, "analysis": 0}).sort("created_at", -1)
     docs = await cursor.to_list(200)
     return [doc_to_meta(d) for d in docs]
+
+
+@api.get("/tags")
+async def list_tags():
+    tags = await db.documents.distinct("tags")
+    return {"tags": sorted([t for t in tags if t])}
+
+
+class TagsUpdate(BaseModel):
+    tags: List[str]
+
+
+@api.patch("/documents/{doc_id}/tags", response_model=DocumentMeta)
+async def update_tags(doc_id: str, payload: TagsUpdate):
+    clean = [t.strip().lower().replace(" ", "-") for t in payload.tags if t.strip()]
+    res = await db.documents.update_one({"id": doc_id}, {"$set": {"tags": clean}})
+    if res.matched_count == 0:
+        raise HTTPException(404, "Document not found")
+    d = await db.documents.find_one({"id": doc_id}, {"_id": 0, "original_text": 0, "analysis": 0})
+    return doc_to_meta(d)
 
 
 @api.get("/documents/{doc_id}", response_model=DocumentFull)
@@ -254,6 +284,7 @@ async def _create_and_analyze(name: str, text: str, source: str) -> DocumentFull
         "created_at": now,
         "char_count": len(text),
         "source": source,
+        "tags": [],
         "original_text": text,
         "analysis": None,
         "error": None,
@@ -264,10 +295,15 @@ async def _create_and_analyze(name: str, text: str, source: str) -> DocumentFull
         analysis = await run_analyzer(text, doc_id)
         await db.documents.update_one(
             {"id": doc_id},
-            {"$set": {"status": "ready", "analysis": analysis.model_dump()}},
+            {"$set": {
+                "status": "ready",
+                "analysis": analysis.model_dump(),
+                "tags": analysis.tags or [],
+            }},
         )
         doc["status"] = "ready"
         doc["analysis"] = analysis.model_dump()
+        doc["tags"] = analysis.tags or []
     except Exception as e:
         logger.exception("Analyzer failed: %s", e)
         await db.documents.update_one(

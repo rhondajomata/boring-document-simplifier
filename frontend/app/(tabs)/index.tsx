@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -57,6 +57,27 @@ export default function Dashboard() {
   const [pasteText, setPasteText] = useState("");
   const [pasteName, setPasteName] = useState("Pasted document");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+
+  const allTags = useMemo(() => {
+    const s = new Set<string>();
+    docs.forEach((d) => (d.tags || []).forEach((t) => s.add(t)));
+    return Array.from(s).sort();
+  }, [docs]);
+
+  const filteredDocs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return docs.filter((d) => {
+      if (activeTag && !(d.tags || []).includes(activeTag)) return false;
+      if (q && !d.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [docs, search, activeTag]);
+
+  useEffect(() => {
+    if (activeTag && !allTags.includes(activeTag)) setActiveTag(null);
+  }, [allTags, activeTag]);
 
   const handleUpload = useCallback(async () => {
     setErrorMsg(null);
@@ -183,8 +204,67 @@ export default function Dashboard() {
         {/* Recent docs */}
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>Recent Documents</Text>
-          <Text style={styles.sectionCount}>{docs.length}</Text>
+          <Text style={styles.sectionCount}>{filteredDocs.length}/{docs.length}</Text>
         </View>
+
+        {docs.length > 0 && (
+          <>
+            <View style={styles.searchRow} testID="search-row">
+              <Feather name="search" size={16} color={theme.textMuted} />
+              <TextInput
+                testID="search-input"
+                placeholder="Search by name…"
+                placeholderTextColor={theme.textDim}
+                value={search}
+                onChangeText={setSearch}
+                style={styles.searchInput}
+              />
+              {search.length > 0 && (
+                <Pressable onPress={() => setSearch("")} testID="search-clear">
+                  <Feather name="x" size={16} color={theme.textMuted} />
+                </Pressable>
+              )}
+            </View>
+
+            {allTags.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.tagFilterRow}
+                style={styles.tagFilterScroll}
+              >
+                <Pressable
+                  testID="tag-filter-all"
+                  onPress={() => setActiveTag(null)}
+                  style={[styles.filterChip, !activeTag && styles.filterChipActive]}
+                >
+                  <Text style={[styles.filterChipText, !activeTag && styles.filterChipTextActive]}>All</Text>
+                </Pressable>
+                {allTags.map((t) => {
+                  const active = activeTag === t;
+                  return (
+                    <Pressable
+                      key={t}
+                      testID={`tag-filter-${t}`}
+                      onPress={() => setActiveTag(active ? null : t)}
+                      style={[styles.filterChip, active && styles.filterChipActive]}
+                    >
+                      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>#{t}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </>
+        )}
+
+        {filteredDocs.length === 0 && docs.length > 0 && (
+          <View style={styles.empty} testID="empty-filtered">
+            <Feather name="search" size={28} color={theme.textDim} />
+            <Text style={styles.emptyTitle}>No matches</Text>
+            <Text style={styles.emptyBody}>Try a different search or tag.</Text>
+          </View>
+        )}
 
         {docs.length === 0 && !uploading && (
           <View style={styles.empty} testID="empty-state">
@@ -194,7 +274,7 @@ export default function Dashboard() {
           </View>
         )}
 
-        {docs.map((d) => (
+        {filteredDocs.map((d) => (
           <Pressable
             key={d.id}
             testID={`doc-row-${d.id}`}
@@ -210,6 +290,15 @@ export default function Dashboard() {
               <Text style={styles.docMeta}>
                 {new Date(d.created_at).toLocaleDateString()} · {Math.ceil(d.char_count / 1000)}k chars
               </Text>
+              {d.tags && d.tags.length > 0 && (
+                <View style={styles.tagRow}>
+                  {d.tags.map((t) => (
+                    <View key={t} style={styles.docTag}>
+                      <Text style={styles.docTagText}>#{t}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
             <StatusBadge status={d.status} />
           </Pressable>
@@ -355,6 +444,32 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontSize: 11, fontWeight: "700" },
   dot: { width: 6, height: 6, borderRadius: 3 },
+
+  searchRow: {
+    flexDirection: "row", alignItems: "center", gap: theme.s.sm,
+    backgroundColor: theme.surface, borderRadius: theme.r.md,
+    paddingHorizontal: theme.s.md, paddingVertical: theme.s.sm,
+    borderWidth: 1, borderColor: theme.border, marginBottom: theme.s.sm,
+  },
+  searchInput: { flex: 1, color: theme.text, fontSize: 14, paddingVertical: 4 },
+
+  tagFilterScroll: { maxHeight: 56, flexGrow: 0, marginBottom: theme.s.sm },
+  tagFilterRow: { gap: theme.s.sm, paddingVertical: theme.s.sm, alignItems: "center" },
+  filterChip: {
+    height: 36, paddingHorizontal: theme.s.md,
+    borderRadius: theme.r.pill, borderWidth: 1, borderColor: theme.border,
+    backgroundColor: theme.surface, justifyContent: "center", flexShrink: 0,
+  },
+  filterChipActive: { backgroundColor: theme.brand, borderColor: theme.brand },
+  filterChipText: { color: theme.textMuted, fontSize: 12, fontWeight: "600" },
+  filterChipTextActive: { color: theme.bg },
+
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
+  docTag: {
+    paddingHorizontal: 8, paddingVertical: 2,
+    backgroundColor: theme.surfaceAlt, borderRadius: theme.r.pill,
+  },
+  docTagText: { color: theme.textMuted, fontSize: 10, fontWeight: "600" },
 
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.6)" },

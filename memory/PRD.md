@@ -11,7 +11,9 @@ AI-powered React Native (Expo) mobile app that turns dense legal/insurance contr
 
 ## Backend endpoints (all prefixed `/api`)
 - `GET /` health
-- `GET /documents` list metadata
+- `GET /documents?q=&tag=` list metadata (server-side name search + tag filter)
+- `GET /tags` distinct tag union across all docs
+- `PATCH /documents/{id}/tags` `{tags:[]}` manually set tags
 - `POST /documents/upload` multipart PDF/DOCX/TXT → parses + analyzes
 - `POST /documents/paste` JSON `{name,text,source}` → analyzes raw text (used by mock camera & paste)
 - `GET /documents/{id}` full document + analysis
@@ -22,12 +24,12 @@ AI-powered React Native (Expo) mobile app that turns dense legal/insurance contr
 - `GET /reminders` mock notification schedule built from critical_dates across all docs, urgency derived from `relative_days`
 
 ## Mongo collections
-- `documents`: `{ id, name, status (processing|ready|failed), created_at, char_count, source, original_text, analysis, error }`
+- `documents`: `{ id, name, status (processing|ready|failed), created_at, char_count, source, tags: string[], original_text, analysis, error }`
 - `chats`: `{ id, document_id, role, content, created_at }`
 
 ## Analyzer output shape
 ```
-{ hook, summary_sections: [{title,bullets[]}*3], red_flags: [{title,category,severity,quote,why_it_matters}], critical_dates: [{label,date_text,relative_days,detail}] }
+{ hook, summary_sections: [{title,bullets[]}*3], red_flags: [{title,category,severity,quote,why_it_matters}], critical_dates: [{label,date_text,relative_days,detail}], tags: ["lease","nda",...] }
 ```
 Severities: `high | medium | standard`. Categories include `auto_renewal | cancellation_penalty | liability_exclusion | hidden_fee | data_privacy | other`.
 
